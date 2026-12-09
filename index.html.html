@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Petit Planet — Cozy Daily Checklist</title>
+  <!-- Google Fonts: Quicksand & Nunito for soft, rounded cozy game typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Canvas Confetti for celebratory all-done burst -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Quicksand', 'sans-serif'],
+            sans: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            starsea: {
+              deep: '#1B1D36',
+              twilight: '#272A4A',
+              dusk: '#383C66',
+              mist: '#A5B4FC',
+              glow: '#FDE68A',
+            },
+            cream: {
+              card: '#FFFDF7',
+              soft: '#FBF6EA',
+              border: '#EFE4CE',
+              ink: '#433A4F',
+              muted: '#857B94',
+            },
+            pastel: {
+              mint: '#A7F3D0',
+              mintDark: '#059669',
+              peach: '#FED7AA',
+              pink: '#FBCFE8',
+              lavender: '#DDD6FE',
+              sky: '#BAE6FD',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Cozy Petit Planet key art background with soft atmospheric twilight gradient overlay */
+    body {
+      background-color: #1C1E38;
+      background-image:
+        linear-gradient(
+          180deg,
+          rgba(23, 27, 54, 0.34) 0%,
+          rgba(25, 31, 62, 0.44) 50%,
+          rgba(19, 23, 46, 0.58) 100%
+        ),
+        url('image_8bce71.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Twinkling background stars */
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .star {
+      position: absolute;
+      background: #FFFBEB;
+      border-radius: 9999px;
+      animation: twinkle var(--duration, 3s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      opacity: 0.3;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.85); }
+      50% { opacity: 0.95; transform: scale(1.25); box-shadow: 0 0 8px #FDE68A; }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    /* Smooth check bounce */
+    @keyframes popCheck {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .check-pop {
+      animation: popCheck 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Task item transition */
+    .task-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .task-card:hover {
+      transform: translateY(-1.5px);
+    }
+    .task-card:active {
+      transform: scale(0.99);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 253, 247, 0.08);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(253, 230, 138, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="font-sans text-cream-ink antialiased selection:bg-amber-200 selection:text-starsea-deep">
+
+  <!-- Decorative Twinkling Starfield -->
+  <div id="starfield" class="starfield" aria-hidden="true"></div>
+
+  <!-- Main App Container -->
+  <main class="relative z-10 max-w-2xl mx-auto px-4 py-6 sm:py-10">
+
+    <!-- Top Planet Header Card -->
+    <header class="bg-cream-card/85 backdrop-blur-lg rounded-3xl p-5 sm:p-7 shadow-[0_14px_40px_rgba(11,13,28,0.45)] border-2 border-white/70 mb-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <!-- Cute Planet Emblem -->
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-200 via-rose-200 to-indigo-200 flex items-center justify-center shadow-inner border border-amber-300/60 shrink-0 animate-float">
+            <span class="text-3xl" role="img" aria-label="Petit Planet">🪐</span>
+          </div>
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-100/80 text-indigo-800 text-xs font-bold tracking-wide mb-1">
+              <span>✨</span>
+              <span id="current-date-label">Loading date...</span>
+            </div>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-cream-ink tracking-tight leading-tight">
+              Petit Planet Dailies
+            </h1>
+          </div>
+        </div>
+
+        <!-- Daily Reset Countdown Pill -->
+        <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center bg-cream-soft border border-cream-border rounded-2xl px-3.5 py-2.5 shrink-0">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-cream-muted flex items-center gap-1">
+            <span>🌅</span> Resets 6:00 AM PHT
+          </span>
+          <span id="reset-countdown" class="font-display font-bold text-base sm:text-lg text-indigo-900 tabular-nums">
+            --h --m --s
+          </span>
+        </div>
+      </div>
+
+      <!-- Progress Bar Section -->
+      <div class="mt-5 pt-4 border-t border-cream-border/80">
+        <div class="flex items-center justify-between mb-2">
+          <span id="progress-status-text" class="text-sm font-bold text-cream-ink">
+            Ready for today's adventure!
+          </span>
+          <span id="progress-counter" class="font-display text-sm font-bold px-3 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+            0 / 11 Completed
+          </span>
+        </div>
+
+        <!-- Rounded Cozy Progress Track -->
+        <div class="w-full h-4 bg-cream-soft rounded-full overflow-hidden p-0.5 border border-cream-border shadow-inner">
+          <div id="progress-bar-fill"
+               class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-300 transition-all duration-500 ease-out"
+               style="width: 0%;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Celebration Banner (Hidden until 11/11 core tasks complete) -->
+      <div id="celebration-banner" class="hidden mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-amber-100 via-rose-100 to-emerald-100 border border-amber-300/80 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🎉</span>
+          <div>
+            <p class="font-display font-bold text-sm sm:text-base text-amber-950">All 11 Petit Planet Dailies Complete!</p>
+            <p class="text-xs text-amber-900/80">Your little planet is sparkling bright today. Share your progress with friends!</p>
+          </div>
+        </div>
+        <button onclick="triggerConfettiBurst()" class="px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white text-xs font-bold text-amber-900 shadow-sm border border-amber-200 transition shrink-0">
+          ✨ Celebrate
+        </button>
+      </div>
+    </header>
+
+    <!-- Action Bar: Share & Reset Controls -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+      <button onclick="shareProgress()"
+              class="sm:col-span-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-amber-950 font-display font-bold text-sm shadow-lg shadow-amber-950/20 border border-amber-200 transition transform active:scale-95">
+        <span>📋</span>
+        <span>Share Progress</span>
+      </button>
+
+      <button onclick="shareChecklistLink()"
+              class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-cream-card/85 backdrop-blur-md hover:bg-white/95 text-cream-ink font-display font-bold text-sm shadow-md border border-white/70 transition transform active:scale-95">
+        <span>🔗</span>
+        <span>Share Checklist Link</span>
+      </button>
+
+      <button onclick="openResetModal()"
+              class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-starsea-twilight/85 backdrop-blur-md hover:bg-starsea-dusk/95 text-indigo-100 font-display font-bold text-sm shadow-md border border-indigo-300/35 transition transform active:scale-95">
+        <span>🔄</span>
+        <span>Reset Now</span>
+      </button>
+    </section>
+
+    <!-- Core 11 Petit Planet Daily Tasks Card -->
+    <section class="bg-cream-card/85 backdrop-blur-lg rounded-3xl p-4 sm:p-6 shadow-[0_14px_40px_rgba(11,13,28,0.45)] border-2 border-white/70 mb-5">
+      <div class="flex items-center justify-between mb-3.5 px-1">
+        <h2 class="font-display text-lg font-bold text-cream-ink flex items-center gap-2">
+          <span>🌟</span>
+          <span>Daily Planet Routine (11 Tasks)</span>
+        </h2>
+        <span class="text-xs font-semibold text-cream-muted">Tap to check off</span>
+      </div>
+
+      <!-- Task List Container -->
+      <ul id="core-tasks-list" class="space-y-2.5">
+        <!-- Populated dynamically via JS -->
+      </ul>
+    </section>
+
+    <!-- Optional Bonus Tasks & Personal Notes Card -->
+    <section class="bg-cream-card/85 backdrop-blur-lg rounded-3xl p-4 sm:p-6 shadow-[0_14px_40px_rgba(11,13,28,0.45)] border-2 border-white/70 mb-6">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h2 class="font-display text-base sm:text-lg font-bold text-cream-ink flex items-center gap-2">
+          <span>🌱</span>
+          <span>Bonus Goals & Neighbor Notes</span>
+        </h2>
+        <span class="text-xs font-semibold text-cream-muted">Optional</span>
+      </div>
+
+      <!-- Add Custom Bonus Task Form -->
+      <form id="bonus-task-form" onsubmit="addBonusTask(event)" class="flex gap-2 mb-3">
+        <input type="text"
+               id="bonus-task-input"
+               maxlength="60"
+               placeholder="Add a bonus goal (e.g., Water rare hybrids, Visit friend)..."
+               class="flex-1 px-3.5 py-2.5 rounded-2xl bg-cream-soft border border-cream-border text-sm text-cream-ink placeholder-cream-muted focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+        <button type="submit"
+                class="px-4 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-display font-bold text-sm shadow-sm transition shrink-0">
+          + Add
+        </button>
+      </form>
+
+      <!-- Custom Bonus Task List -->
+      <ul id="bonus-tasks-list" class="space-y-2 mb-4">
+        <!-- Populated dynamically if user adds custom tasks -->
+      </ul>
+
+      <!-- Quick Daily Note -->
+      <div>
+        <label for="daily-notes" class="block text-xs font-bold uppercase tracking-wider text-cream-muted mb-1.5 px-1">
+          📝 Today's Planet Memo (Included when sharing if filled)
+        </label>
+        <textarea id="daily-notes"
+                  rows="2"
+                  oninput="saveDailyNote(this.value)"
+                  placeholder="Write turnip/shop prices, friend codes, or reminders for today..."
+                  class="w-full px-3.5 py-2.5 rounded-2xl bg-cream-soft border border-cream-border text-sm text-cream-ink placeholder-cream-muted focus:outline-none focus:ring-2 focus:ring-amber-300 resize-none"></textarea>
+      </div>
+    </section>
+
+    <!-- Cozy Footer -->
+    <footer class="text-center text-white/95 drop-shadow-[0_2px_6px_rgba(15,18,40,0.85)] text-xs pb-6 space-y-1 font-semibold">
+      <p>Automatically resets every day at 6:00 AM Philippine Time (UTC+8) ✨</p>
+      <p class="text-indigo-100/80">Made with cozy stardust for Petit Planet explorers</p>
+    </footer>
+  </main>
+
+  <!-- Custom Modal for Confirming Manual Reset (No native alert/confirm) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-starsea-deep/75 backdrop-blur-sm">
+    <div class="bg-cream-card rounded-3xl max-w-sm w-full p-6 border-2 border-cream-border shadow-2xl transform transition-all">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl mb-3 mx-auto">
+        🔄
+      </div>
+      <h3 class="font-display text-xl font-bold text-center text-cream-ink mb-1.5">
+        Reset Today's Checklist?
+      </h3>
+      <p class="text-sm text-center text-cream-muted mb-5">
+        This will uncheck all 11 Petit Planet tasks and bonus items for today so you can start fresh.
+      </p>
+      <div class="flex gap-2.5">
+        <button onclick="closeResetModal()"
+                class="flex-1 py-2.5 rounded-2xl bg-cream-soft hover:bg-cream-border/60 text-cream-ink font-display font-bold text-sm border border-cream-border transition">
+          Cancel
+        </button>
+        <button onclick="confirmManualReset()"
+                class="flex-1 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-display font-bold text-sm shadow-sm transition">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Pill -->
+  <div id="toast-notification"
+       class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="bg-starsea-deep text-amber-100 px-5 py-3 rounded-full shadow-xl border border-amber-300/40 flex items-center gap-2.5 text-sm font-bold whitespace-nowrap">
+      <span id="toast-icon">✨</span>
+      <span id="toast-message">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Core 11 Daily Tasks for Petit Planet
+     * Each task includes an ID, exact requested label, cute thematic emoji, and soft pastel badge tint.
+     */
+    const CORE_TASKS = [
+      { id: 1,  title: "Talking and Gifting Neighbors", emoji: "💌", badgeBg: "bg-pink-100 text-pink-800" },
+      { id: 2,  title: "Chopping Trees",                emoji: "🪓", badgeBg: "bg-amber-100 text-amber-800" },
+      { id: 3,  title: "Mine Ores",                     emoji: "⛏️", badgeBg: "bg-slate-200 text-slate-800" },
+      { id: 4,  title: "Harvest Flowers",               emoji: "🌸", badgeBg: "bg-rose-100 text-rose-800" },
+      { id: 5,  title: "Replant Crops",                 emoji: "🌱", badgeBg: "bg-emerald-100 text-emerald-800" },
+      { id: 6,  title: "Starsea Voyage",                emoji: "⛵", badgeBg: "bg-sky-100 text-sky-800" },
+      { id: 7,  title: "Stardash",                      emoji: "🌠", badgeBg: "bg-indigo-100 text-indigo-800" },
+      { id: 8,  title: "Footprints",                    emoji: "🐾", badgeBg: "bg-orange-100 text-orange-800" },
+      { id: 9,  title: "Progress Quests",               emoji: "📜", badgeBg: "bg-yellow-100 text-yellow-800" },
+      { id: 10, title: "Loomix Mart",                   emoji: "🛍️", badgeBg: "bg-purple-100 text-purple-800" },
+      { id: 11, title: "Glenn's Shop",                  emoji: "🏪", badgeBg: "bg-teal-100 text-teal-800" }
+    ];
+
+    const STORAGE_PREFIX = "petit_planet_dailies_v1_";
+    const PHT_OFFSET_MS = 8 * 60 * 60 * 1000; // Philippines Standard Time (UTC+8)
+    const RESET_HOUR_PHT = 6; // Daily reset at 06:00:00 AM PHT
+    let activeDateKey = getPhtCycleKey();
+    let appState = loadStateForDate(activeDateKey);
+    let wasAllCoreCompleted = isAllCoreDone();
+
+    /**
+     * Converts any Date object into a shifted Date aligned to Asia/Manila (UTC+8)
+     * minus 6 hours so that each daily cycle spans 06:00 AM PHT to 05:59:59 AM PHT next day.
+     */
+    function getShiftedPhtDate(dateObj = new Date()) {
+      const utcMs = dateObj.getTime();
+      return new Date(utcMs + PHT_OFFSET_MS - (RESET_HOUR_PHT * 60 * 60 * 1000));
+    }
+
+    /**
+     * Returns YYYY-MM-DD for the current Petit Planet daily cycle (based on 6:00 AM PHT).
+     */
+    function getPhtCycleKey(dateObj = new Date()) {
+      const shifted = getShiftedPhtDate(dateObj);
+      const year = shifted.getUTCFullYear();
+      const month = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(shifted.getUTCDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    /**
+     * Formats a human-readable cozy date string for the active PHT daily cycle (e.g., "Wed, Dec 9, 2026").
+     */
+    function formatDisplayDate(dateObj = new Date()) {
+      const shifted = getShiftedPhtDate(dateObj);
+      // Create a UTC-aligned date representing the active cycle's calendar day
+      const cycleDate = new Date(Date.UTC(
+        shifted.getUTCFullYear(),
+        shifted.getUTCMonth(),
+        shifted.getUTCDate()
+      ));
+      return cycleDate.toLocaleDateString(undefined, {
+        timeZone: "UTC",
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    /**
+     * Loads checklist state from localStorage for the given YYYY-MM-DD key.
+     * Automatically cleans up older date keys so storage stays tidy.
+     */
+    function loadStateForDate(dateKey) {
+      try {
+        // Clean up previous days' keys automatically
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith(STORAGE_PREFIX) && key !== STORAGE_PREFIX + dateKey) {
+            localStorage.removeItem(key);
+          }
+        }
+
+        const raw = localStorage.getItem(STORAGE_PREFIX + dateKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            completedCore: Array.isArray(parsed.completedCore) ? parsed.completedCore : [],
+            bonusTasks: Array.isArray(parsed.bonusTasks) ? parsed.bonusTasks : [],
+            note: typeof parsed.note === "string" ? parsed.note : ""
+          };
+        }
+      } catch (err) {
+        console.warn("Could not read localStorage:", err);
+      }
+      return {
+        completedCore: [],
+        bonusTasks: [],
+        note: ""
+      };
+    }
+
+    /**
+     * Persists current checklist state to localStorage under today's PHT cycle key.
+     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_PREFIX + activeDateKey, JSON.stringify(appState));
+      } catch (err) {
+        console.warn("Could not write to localStorage:", err);
+      }
+    }
+
+    /**
+     * Checks whether all 11 core Petit Planet tasks are marked complete.
+     */
+    function isAllCoreDone() {
+      return CORE_TASKS.every(task => appState.completedCore.includes(task.id));
+    }
+
+    /**
+     * Toggles a core daily task on/off and updates progress + celebration effects.
+     */
+    function toggleCoreTask(taskId) {
+      const idx = appState.completedCore.indexOf(taskId);
+      if (idx === -1) {
+        appState.completedCore.push(taskId);
+      } else {
+        appState.completedCore.splice(idx, 1);
+      }
+      saveState();
+      renderAll();
+
+      const nowAllDone = isAllCoreDone();
+      if (nowAllDone && !wasAllCoreCompleted) {
+        triggerConfettiBurst();
+        showToast("🎉", "All 11 Petit Planet dailies complete!");
+      }
+      wasAllCoreCompleted = nowAllDone;
+    }
+
+    /**
+     * Adds a custom bonus task for today.
+     */
+    function addBonusTask(event) {
+      event.preventDefault();
+      const input = document.getElementById("bonus-task-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      appState.bonusTasks.push({
+        id: Date.now(),
+        text,
+        done: false
+      });
+      input.value = "";
+      saveState();
+      renderBonusTasks();
+      showToast("🌱", "Added bonus goal!");
+    }
+
+    /**
+     * Toggles a custom bonus task's completion state.
+     */
+    function toggleBonusTask(bonusId) {
+      const target = appState.bonusTasks.find(b => b.id === bonusId);
+      if (target) {
+        target.done = !target.done;
+        saveState();
+        renderBonusTasks();
+      }
+    }
+
+    /**
+     * Removes a custom bonus task from today's list.
+     */
+    function deleteBonusTask(bonusId) {
+      appState.bonusTasks = appState.bonusTasks.filter(b => b.id !== bonusId);
+      saveState();
+      renderBonusTasks();
+    }
+
+    /**
+     * Saves the daily planet memo as the user types.
+     */
+    function saveDailyNote(value) {
+      appState.note = value;
+      saveState();
+    }
+
+    /**
+     * Renders the header date, progress bar, celebration banner, core tasks, bonus tasks, and daily note.
+     */
+    function renderAll() {
+      document.getElementById("current-date-label").textContent = formatDisplayDate();
+
+      const completedCount = CORE_TASKS.filter(t => appState.completedCore.includes(t.id)).length;
+      const totalCount = CORE_TASKS.length;
+      const pct = Math.round((completedCount / totalCount) * 100);
+
+      document.getElementById("progress-counter").textContent = `${completedCount} / ${totalCount} Completed`;
+      document.getElementById("progress-bar-fill").style.width = `${pct}%`;
+
+      const statusEl = document.getElementById("progress-status-text");
+      if (completedCount === 0) {
+        statusEl.textContent = "Ready for today's adventure!";
+      } else if (completedCount < totalCount) {
+        statusEl.textContent = `${totalCount - completedCount} task${totalCount - completedCount === 1 ? "" : "s"} left on your planet today!`;
+      } else {
+        statusEl.textContent = "100% Complete — Cozy perfection! ✨";
+      }
+
+      const banner = document.getElementById("celebration-banner");
+      if (completedCount === totalCount) {
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      renderCoreTasks();
+      renderBonusTasks();
+
+      const noteEl = document.getElementById("daily-notes");
+      if (noteEl && noteEl.value !== appState.note) {
+        noteEl.value = appState.note;
+      }
+    }
+
+    /**
+     * Renders all 11 core Petit Planet tasks.
+     */
+    function renderCoreTasks() {
+      const listEl = document.getElementById("core-tasks-list");
+      listEl.innerHTML = CORE_TASKS.map((task, index) => {
+        const isDone = appState.completedCore.includes(task.id);
+        return `
+          <li>
+            <button type="button"
+                    onclick="toggleCoreTask(${task.id})"
+                    aria-pressed="${isDone}"
+                    class="task-card w-full text-left flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-2xl border transition ${
+                      isDone
+                        ? "bg-emerald-50/90 border-emerald-200/90 shadow-none"
+                        : "bg-cream-soft/95 hover:bg-white border-cream-border shadow-sm"
+                    }">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border transition ${
+                  isDone
+                    ? "bg-emerald-500 border-emerald-500 text-white check-pop"
+                    : "bg-white border-cream-border text-transparent"
+                }">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+                <span class="w-8 h-8 rounded-xl ${task.badgeBg} flex items-center justify-center text-base shrink-0">
+                  ${task.emoji}
+                </span>
+                <span class="font-display font-bold text-sm sm:text-base truncate ${
+                  isDone ? "line-through text-cream-muted" : "text-cream-ink"
+                }">
+                  ${index + 1}. ${escapeHtml(task.title)}
+                </span>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                isDone
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-cream-card text-cream-muted border border-cream-border"
+              }">
+                ${isDone ? "Done ✨" : "To Do"}
+              </span>
+            </button>
+          </li>
+        `;
+      }).join("");
+    }
+
+    /**
+     * Renders any user-created custom bonus tasks.
+     */
+    function renderBonusTasks() {
+      const listEl = document.getElementById("bonus-tasks-list");
+      if (!appState.bonusTasks.length) {
+        listEl.innerHTML = "";
+        return;
+      }
+
+      listEl.innerHTML = appState.bonusTasks.map(item => `
+        <li class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border ${
+          item.done
+            ? "bg-indigo-50/80 border-indigo-200/80"
+            : "bg-cream-soft/90 border-cream-border"
+        }">
+          <button type="button"
+                  onclick="toggleBonusTask(${item.id})"
+                  class="flex items-center gap-2.5 flex-1 text-left min-w-0">
+            <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border ${
+              item.done
+                ? "bg-indigo-500 border-indigo-500 text-white"
+                : "bg-white border-cream-border"
+            }">
+              ${item.done ? "✓" : ""}
+            </span>
+            <span class="text-sm font-semibold truncate ${
+              item.done ? "line-through text-cream-muted" : "text-cream-ink"
+            }">
+              ${escapeHtml(item.text)}
+            </span>
+          </button>
+          <button type="button"
+                  onclick="deleteBonusTask(${item.id})"
+                  aria-label="Delete bonus goal"
+                  class="px-2 py-1 rounded-lg text-xs font-bold text-cream-muted hover:text-rose-600 hover:bg-rose-50 transition">
+            ✕
+          </button>
+        </li>
+      `).join("");
+    }
+
+    /**
+     * Copies a string to the clipboard safely inside sandboxed iframes or standard browsers.
+     */
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (err) {
+        copied = false;
+      }
+      document.body.removeChild(textarea);
+      return copied;
+    }
+
+    /**
+     * Formats and copies today's Petit Planet checklist summary for sharing with friends.
+     */
+    function shareProgress() {
+      const completedCount = CORE_TASKS.filter(t => appState.completedCore.includes(t.id)).length;
+      const lines = [
+        `🪐 Petit Planet Dailies (${formatDisplayDate()})`,
+        `✨ Progress: ${completedCount}/${CORE_TASKS.length} Completed`,
+        ""
+      ];
+
+      CORE_TASKS.forEach(task => {
+        const isDone = appState.completedCore.includes(task.id);
+        lines.push(`${isDone ? "✅" : "⬜"} ${task.emoji} ${task.title}`);
+      });
+
+      if (appState.bonusTasks.length > 0) {
+        lines.push("", "🌱 Bonus Goals:");
+        appState.bonusTasks.forEach(b => {
+          lines.push(`${b.done ? "✅" : "⬜"} ${b.text}`);
+        });
+      }
+
+      if (appState.note && appState.note.trim()) {
+        lines.push("", `📝 Memo: ${appState.note.trim()}`);
+      }
+
+      const summary = lines.join("\n");
+      if (copyTextToClipboard(summary)) {
+        showToast("📋", "Daily progress copied! Ready to paste & share.");
+      } else {
+        showToast("⚠️", "Could not access clipboard in this preview.");
+      }
+    }
+
+    /**
+     * Copies the current page URL (or shareable invite message) so friends can open the tracker.
+     */
+    function shareChecklistLink() {
+      const url = window.location.href;
+      const shareText = url.startsWith("http")
+        ? `🪐 Track our Petit Planet dailies together (resets 6:00 AM PHT): ${url}`
+        : `🪐 Petit Planet Daily Checklist — 11 Dailies (Resets every 6:00 AM PHT)!`;
+
+      if (copyTextToClipboard(shareText)) {
+        showToast("🔗", "Share invite copied to clipboard!");
+      } else {
+        showToast("⚠️", "Could not copy link in this preview.");
+      }
+    }
+
+    /**
+     * Countdown timer to 6:00 AM Philippines Time (UTC+8) + automatic reset detection.
+     */
+    function updateCountdownAndCheckMidnight() {
+      const now = new Date();
+      const currentKey = getPhtCycleKey(now);
+
+      // If the daily cycle rolled past 6:00 AM PHT while the tab is open, reset automatically!
+      if (currentKey !== activeDateKey) {
+        activeDateKey = currentKey;
+        appState = loadStateForDate(activeDateKey);
+        wasAllCoreCompleted = false;
+        renderAll();
+        showToast("🌅", "It's 6:00 AM PHT! A new Petit Planet day has begun.");
+      }
+
+      // Calculate exact UTC timestamp for the next 06:00:00 AM Asia/Manila (which is 22:00:00 UTC)
+      const shifted = getShiftedPhtDate(now);
+      const nextResetUtcMs = Date.UTC(
+        shifted.getUTCFullYear(),
+        shifted.getUTCMonth(),
+        shifted.getUTCDate() + 1,
+        RESET_HOUR_PHT,
+        0,
+        0,
+        0
+      ) - PHT_OFFSET_MS;
+
+      const diffMs = Math.max(0, nextResetUtcMs - now.getTime());
+
+      const hours = Math.floor(diffMs / (1000 * 60 * 60));
+      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
+
+      document.getElementById("reset-countdown").textContent =
+        `${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`;
+    }
+
+    /**
+     * Manual reset modal controls
+     */
+    function openResetModal() {
+      const modal = document.getElementById("reset-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById("reset-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function confirmManualReset() {
+      appState.completedCore = [];
+      appState.bonusTasks.forEach(b => (b.done = false));
+      wasAllCoreCompleted = false;
+      saveState();
+      renderAll();
+      closeResetModal();
+      showToast("🔄", "Checklist reset for today!");
+    }
+
+    /**
+     * Displays a non-intrusive toast pill at the bottom of the screen.
+     */
+    let toastTimeout = null;
+    function showToast(icon, message) {
+      const toast = document.getElementById("toast-notification");
+      document.getElementById("toast-icon").textContent = icon;
+      document.getElementById("toast-message").textContent = message;
+
+      toast.classList.remove("opacity-0", "translate-y-3");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "translate-y-3");
+      }, 2800);
+    }
+
+    /**
+     * Triggers celebratory starlight confetti when completing all 11 tasks.
+     */
+    function triggerConfettiBurst() {
+      if (typeof confetti === "function") {
+        confetti({
+          particleCount: 75,
+          spread: 70,
+          origin: { y: 0.65 },
+          colors: ["#FDE68A", "#A7F3D0", "#FBCFE8", "#BAE6FD", "#DDD6FE"]
+        });
+      }
+    }
+
+    /**
+     * Generates subtle twinkling stars in the background sky.
+     */
+    function createStarfield() {
+      const container = document.getElementById("starfield");
+      const starCount = 42;
+      for (let i = 0; i < starCount; i++) {
+        const star = document.createElement("div");
+        star.className = "star";
+        const size = Math.random() * 2.5 + 1.5;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.top = `${Math.random() * 100}%`;
+        star.style.setProperty("--duration", `${(Math.random() * 3 + 2.2).toFixed(1)}s`);
+        star.style.setProperty("--delay", `${(Math.random() * 3).toFixed(1)}s`);
+        container.appendChild(star);
+      }
+    }
+
+    /**
+     * Escapes HTML characters for safe rendering of user-added bonus tasks.
+     */
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Initialize application on load
+    window.addEventListener("DOMContentLoaded", () => {
+      createStarfield();
+      renderAll();
+      updateCountdownAndCheckMidnight();
+      setInterval(updateCountdownAndCheckMidnight, 1000);
+    });
+  </script>
+</body>
+</html>
